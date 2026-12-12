@@ -59,22 +59,22 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _navigationList() => ListView(
-    children: [
-      const DrawerHeader(
-        child: Text('UPI Payment Lab', style: TextStyle(fontSize: 24)),
-      ),
-      for (var i = 0; i < _sections.length; i++)
-        ListTile(
-          selected: i == _selectedIndex,
-          leading: Icon(_sections[i].icon),
-          title: Text(_sections[i].label),
-          onTap: () {
-            Navigator.pop(context);
-            _selectSection(i);
-          },
-        ),
-    ],
-  );
+        children: [
+          const DrawerHeader(
+            child: Text('UPI Payment Lab', style: TextStyle(fontSize: 24)),
+          ),
+          for (var i = 0; i < _sections.length; i++)
+            ListTile(
+              selected: i == _selectedIndex,
+              leading: Icon(_sections[i].icon),
+              title: Text(_sections[i].label),
+              onTap: () {
+                Navigator.pop(context);
+                _selectSection(i);
+              },
+            ),
+        ],
+      );
 
   void _selectSection(int index) => setState(() => _selectedIndex = index);
 
@@ -104,144 +104,145 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _experiments() => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      const _SafetyBanner(),
-      const SizedBox(height: 20),
-      Text(
-        'Payment experiments',
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      const SizedBox(height: 8),
-      const Text(
-        'Each lab is independent. No real payment integration is included in version 0.1.0.',
-      ),
-      const SizedBox(height: 16),
-      ...experiments.map(
-        (experiment) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Card(
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.science_outlined)),
-              title: Text(experiment.title),
-              subtitle: Text(
-                'Phase ${experiment.phase} · ${experiment.summary}',
-              ),
-              trailing: const Chip(label: Text('Coming soon')),
-              onTap: () => _showExperiment(experiment),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-
-  Widget _logs() => ListView(
-    padding: const EdgeInsets.all(16),
-    children: const [
-      _SafetyBanner(),
-      SizedBox(height: 16),
-      Text('Developer logs', style: TextStyle(fontSize: 24)),
-      SizedBox(height: 8),
-      Text(
-        'Structured, redacted logging will be added with the first interactive experiment. No payment data has been recorded.',
-      ),
-    ],
-  );
-
-  Widget _settings() => ListView(
-    padding: const EdgeInsets.all(16),
-    children: const [
-      Text('Settings', style: TextStyle(fontSize: 24)),
-      SizedBox(height: 12),
-      Card(
-        child: ListTile(
-          title: Text('Experiment mode'),
-          subtitle: Text('Simulation/sandbox only by default'),
-          trailing: Icon(Icons.lock_outline),
-        ),
-      ),
-      SizedBox(height: 12),
-      Card(
-        child: ListTile(
-          title: Text('Release source'),
-          subtitle: Text(
-            'Configure a public GitHub Releases endpoint before enabling checks',
-          ),
-        ),
-      ),
-    ],
-  );
-
-  Widget _about() => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      const Text('UPI Payment Lab', style: TextStyle(fontSize: 24)),
-      const SizedBox(height: 8),
-      const Text('Version 0.1.0 (build 1)'),
-      const SizedBox(height: 16),
-      const Text(
-        'Updates are checked only against a configured public release feed. APK downloads, SHA-256 verification, and the Android installer are deliberately separate adapters so private tokens never enter the app.',
-      ),
-      const SizedBox(height: 16),
-      FilledButton.icon(
-        onPressed: () async =>
-            setState(() => _updateResult = _updateService.check()),
-        icon: const Icon(Icons.system_update_outlined),
-        label: const Text('Check for updates'),
-      ),
-      if (_updateResult != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(_updateResult!.message),
-            ),
-          ),
-        ),
-    ],
-  );
-
-  Widget _emptyState(IconData icon, String title, String message) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.all(16),
         children: [
-          Icon(icon, size: 64),
-          const SizedBox(height: 16),
-          Text(title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(message, textAlign: TextAlign.center),
-        ],
-      ),
-    ),
-  );
-
-  void _showExperiment(Experiment experiment) => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+          const _SafetyBanner(),
+          const SizedBox(height: 20),
           Text(
-            experiment.title,
+            'Payment experiments',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
-          Text(experiment.summary),
-          const SizedBox(height: 16),
           const Text(
-            'This experiment is intentionally unavailable until its roadmap phase is implemented.',
+            'Each lab is independent. No real payment integration is included in version 0.1.0.',
+          ),
+          const SizedBox(height: 16),
+          ...experiments.map(
+            (experiment) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                child: ListTile(
+                  leading:
+                      const CircleAvatar(child: Icon(Icons.science_outlined)),
+                  title: Text(experiment.title),
+                  subtitle: Text(
+                    'Phase ${experiment.phase} · ${experiment.summary}',
+                  ),
+                  trailing: const Chip(label: Text('Coming soon')),
+                  onTap: () => _showExperiment(experiment),
+                ),
+              ),
+            ),
           ),
         ],
-      ),
-    ),
-  );
+      );
+
+  Widget _logs() => ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          _SafetyBanner(),
+          SizedBox(height: 16),
+          Text('Developer logs', style: TextStyle(fontSize: 24)),
+          SizedBox(height: 8),
+          Text(
+            'Structured, redacted logging will be added with the first interactive experiment. No payment data has been recorded.',
+          ),
+        ],
+      );
+
+  Widget _settings() => ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          Text('Settings', style: TextStyle(fontSize: 24)),
+          SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              title: Text('Experiment mode'),
+              subtitle: Text('Simulation/sandbox only by default'),
+              trailing: Icon(Icons.lock_outline),
+            ),
+          ),
+          SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              title: Text('Release source'),
+              subtitle: Text(
+                'Configure a public GitHub Releases endpoint before enabling checks',
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _about() => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('UPI Payment Lab', style: TextStyle(fontSize: 24)),
+          const SizedBox(height: 8),
+          const Text('Version 0.1.0 (build 1)'),
+          const SizedBox(height: 16),
+          const Text(
+            'Updates are checked only against a configured public release feed. APK downloads, SHA-256 verification, and the Android installer are deliberately separate adapters so private tokens never enter the app.',
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () async =>
+                setState(() => _updateResult = _updateService.check()),
+            icon: const Icon(Icons.system_update_outlined),
+            label: const Text('Check for updates'),
+          ),
+          if (_updateResult != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(_updateResult!.message),
+                ),
+              ),
+            ),
+        ],
+      );
+
+  Widget _emptyState(IconData icon, String title, String message) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 64),
+              const SizedBox(height: 16),
+              Text(title, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Text(message, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      );
+
+  void _showExperiment(Experiment experiment) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                experiment.title,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(experiment.summary),
+              const SizedBox(height: 16),
+              const Text(
+                'This experiment is intentionally unavailable until its roadmap phase is implemented.',
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Section {
@@ -254,21 +255,21 @@ class _SafetyBanner extends StatelessWidget {
   const _SafetyBanner();
   @override
   Widget build(BuildContext context) => Card(
-    color: Theme.of(context).colorScheme.secondaryContainer,
-    child: const Padding(
-      padding: EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.shield_outlined),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Learning environment: never enter a UPI PIN or banking password. Client-reported status is not independent payment verification.',
-            ),
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.shield_outlined),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Learning environment: never enter a UPI PIN or banking password. Client-reported status is not independent payment verification.',
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }

@@ -2,9 +2,9 @@
 /// is configured. It intentionally performs no network request in Phase 0.
 class ReleaseUpdateService {
   UpdateCheckResult check() => const UpdateCheckResult(
-    message:
-        'Update checks are not configured. Set a public GitHub Releases source during release setup.',
-  );
+        message:
+            'Update checks are not configured. Set a public GitHub Releases source during release setup.',
+      );
 }
 
 class UpdateCheckResult {
