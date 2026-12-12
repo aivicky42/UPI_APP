@@ -173,7 +173,8 @@ jobs:
         env:
           TAG: ${{ steps.release.outputs.tag }}
         shell: bash
-        run: echo "::warning::Telegram APK upload failed. Release-link fallback: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+        run: |
+          echo "::warning::Telegram APK upload failed. Release-link fallback: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
       - name: Report Telegram not configured
         if: ${{ env.TELEGRAM_BOT_TOKEN == '' || env.TELEGRAM_CHAT_ID == '' }}
         shell: bash
