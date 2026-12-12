@@ -1,0 +1,179 @@
+name: Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag matching pubspec version, for example v0.1.0'
+        required: true
+        type: string
+      build_number:
+        description: 'Positive Android version code matching pubspec.yaml'
+        required: true
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.27.4
+  GH_TOKEN: ${{ github.token }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.27.4
+          cache: true
+      - name: Validate release metadata and source version
+        id: release
+        env:
+          DISPATCH_TAG: ${{ inputs.tag }}
+          DISPATCH_BUILD: ${{ inputs.build_number }}
+          GIT_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${DISPATCH_TAG:-$GIT_TAG}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Tag must be vMAJOR.MINOR.PATCH.' >&2; exit 1; }
+          pubspec_version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$/\1 \2/p' pubspec.yaml)"
+          [[ -n "$pubspec_version" ]] || { echo 'pubspec version must be MAJOR.MINOR.PATCH+positive-build-number.' >&2; exit 1; }
+          read -r version_name pubspec_build <<< "$pubspec_version"
+          build_number="${DISPATCH_BUILD:-$pubspec_build}"
+          [[ "$build_number" =~ ^[1-9][0-9]*$ ]] || { echo 'Build number must be a positive integer.' >&2; exit 1; }
+          [[ "${tag#v}" == "$version_name" && "$build_number" == "$pubspec_build" ]] || { echo 'Tag, pubspec version name, and build number must match.' >&2; exit 1; }
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; published release assets are immutable." >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
+      - name: Verify build number exceeds all prior releases
+        env:
+          BUILD_NUMBER: ${{ steps.release.outputs.build_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          max_build=0
+          mapfile -t release_ids < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].id')
+          for release_id in "${release_ids[@]}"; do
+            metadata_url="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" --jq '.[] | select(.name == "release-metadata.json") | .browser_download_url')"
+            [[ -n "$metadata_url" ]] || { echo "Existing release $release_id has no release metadata." >&2; exit 1; }
+            previous_build="$(curl --fail --silent --show-error --location "$metadata_url" | jq -r '.versionCode')"
+            [[ "$previous_build" =~ ^[1-9][0-9]*$ ]] || { echo "Existing release $release_id has invalid version metadata." >&2; exit 1; }
+            (( previous_build > max_build )) && max_build="$previous_build"
+          done
+          (( BUILD_NUMBER > max_build )) || { echo "Build number $BUILD_NUMBER must exceed $max_build." >&2; exit 1; }
+      - name: Install dependencies and verify quality
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Reconstruct signing material
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEY_PROPERTIES"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          printf '%s' "$ANDROID_KEY_PROPERTIES" > android/key.properties
+          test -s android/app/upload-keystore.jks
+          grep -qx 'storeFile=upload-keystore.jks' android/key.properties
+      - name: Read signing certificate identity
+        id: signing
+        env:
+          ANDROID_KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          store_password="$(sed -nE 's/^storePassword=(.*)$/\1/p' <<< "$ANDROID_KEY_PROPERTIES")"
+          key_alias="$(sed -nE 's/^keyAlias=(.*)$/\1/p' <<< "$ANDROID_KEY_PROPERTIES")"
+          test -n "$store_password" && test -n "$key_alias"
+          certificate_sha256="$(keytool -list -v -keystore android/app/upload-keystore.jks -alias "$key_alias" -storepass "$store_password" | sed -nE 's/.*SHA256: ([0-9A-F:]+).*/\1/p' | head -n 1 | tr -d ':')"
+          [[ "$certificate_sha256" =~ ^[0-9A-F]{64}$ ]] || { echo 'Could not read signing certificate fingerprint.' >&2; exit 1; }
+          echo "certificate_sha256=$certificate_sha256" >> "$GITHUB_OUTPUT"
+      - name: Verify signing identity continuity
+        env:
+          CERTIFICATE_SHA256: ${{ steps.signing.outputs.certificate_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t metadata_urls < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].assets[]? | select(.name == "release-metadata.json") | .browser_download_url')
+          for metadata_url in "${metadata_urls[@]}"; do
+            prior_certificate="$(curl --fail --silent --show-error --location "$metadata_url" | jq -r '.certificateSha256')"
+            [[ "$prior_certificate" == "$CERTIFICATE_SHA256" ]] || { echo 'Signing certificate differs from a prior release.' >&2; exit 1; }
+          done
+      - name: Build signed APK
+        shell: bash
+        run: flutter build apk --release --build-name="${{ steps.release.outputs.version_name }}" --build-number="${{ steps.release.outputs.build_number }}"
+      - name: Verify APK signature
+        env:
+          CERTIFICATE_SHA256: ${{ steps.signing.outputs.certificate_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='build/app/outputs/flutter-apk/app-release.apk'
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk"
+          apk_certificate_sha256="$("$apksigner" verify --print-certs "$apk" | sed -nE 's/Signer #1 certificate SHA-256 digest: ([0-9A-F:]+)/\1/p' | head -n 1 | tr -d ':')"
+          [[ "$apk_certificate_sha256" == "$CERTIFICATE_SHA256" ]] || { echo 'APK certificate does not match signing identity.' >&2; exit 1; }
+      - name: Create release assets
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION_NAME: ${{ steps.release.outputs.version_name }}
+          BUILD_NUMBER: ${{ steps.release.outputs.build_number }}
+          CERTIFICATE_SHA256: ${{ steps.signing.outputs.certificate_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset_dir='build/app/outputs/flutter-apk'
+          sha256sum "$asset_dir/app-release.apk" > "$asset_dir/app-release.apk.sha256"
+          jq -n --arg tag "$TAG" --arg versionName "$VERSION_NAME" --argjson versionCode "$BUILD_NUMBER" --arg certificateSha256 "$CERTIFICATE_SHA256" '{tag: $tag, versionName: $versionName, versionCode: $versionCode, certificateSha256: $certificateSha256}' > "$asset_dir/release-metadata.json"
+      - name: Publish new GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: gh release create "$TAG" build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-release.apk.sha256 build/app/outputs/flutter-apk/release-metadata.json --target "$GITHUB_SHA" --generate-notes
+      - name: Send Telegram release link
+        if: ${{ env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != '' }}
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          curl --fail --silent --show-error -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" --data-urlencode text="UPI Payment Lab $TAG is available: $url"
+      - name: Attempt Telegram APK delivery
+        id: telegram_apk
+        if: ${{ env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != '' }}
+        continue-on-error: true
+        shell: bash
+        run: curl --fail --silent --show-error -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendDocument" -F chat_id="$TELEGRAM_CHAT_ID" -F document=@build/app/outputs/flutter-apk/app-release.apk
+      - name: Report Telegram APK fallback
+        if: ${{ always() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != '' && steps.telegram_apk.outcome == 'failure' }}
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: echo "::warning::Telegram APK upload failed. Release-link fallback: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+      - name: Report Telegram not configured
+        if: ${{ env.TELEGRAM_BOT_TOKEN == '' || env.TELEGRAM_CHAT_ID == '' }}
+        shell: bash
+        run: echo '::notice::Telegram notification skipped because one or both Telegram secrets are not configured.'
