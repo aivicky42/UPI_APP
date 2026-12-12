@@ -16,6 +16,15 @@ android {
     namespace = "com.vignesh.upipaymentlab"
     compileSdk = flutter.compileSdkVersion
 
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions { jvmTarget = "17" }
+
     defaultConfig {
         applicationId = "com.vignesh.upipaymentlab"
         minSdk = flutter.minSdkVersion
@@ -37,7 +46,7 @@ android {
 
     buildTypes {
         getByName("release") {
-            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
