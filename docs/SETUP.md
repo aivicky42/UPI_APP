@@ -12,4 +12,4 @@ The owner has backed up the permanent signing keystore and configured the four G
 
 ## GitHub configuration
 
-Enable Actions and grant the release workflow `contents: write`. Configure the secrets in `docs/RELEASE_PROCESS.md`. Use a public repository/release feed before enabling in-app update checks; do not embed credentials for a private repository.
+Enable Actions and grant the release workflow `contents: write`. Configure the secrets in `docs/RELEASE_PROCESS.md`. The app reads the public aivicky42/UPI_APP release feed without credentials. Use a signed release build for installer testing. Debug builds have a different signer.
