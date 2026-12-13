@@ -14,11 +14,21 @@ import java.io.File
 import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
+    private val upi = UpiIntentBridge(this)
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!upi.onResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
     private val directory get() = File(cacheDir, "updates")
     private val apk get() = File(directory, "update.apk")
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "upi_lab/intent")
+            .setMethodCallHandler(upi)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "upi_lab/updates")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

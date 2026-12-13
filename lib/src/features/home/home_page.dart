@@ -3,6 +3,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../experiments/experiment.dart';
 import '../updates/update_panel.dart';
+import '../upi/upi.dart';
+import '../upi/upi_page.dart';
 import 'storage_test.dart';
 
 class HomePage extends StatefulWidget {
@@ -13,6 +15,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final _events = <SessionEvent>[];
   int _selectedIndex = 0;
   final _package = PackageInfo.fromPlatform();
 
@@ -84,11 +87,7 @@ class _HomePageState extends State<HomePage> {
       case 0:
         return _experiments();
       case 1:
-        return _emptyState(
-          Icons.receipt_long_outlined,
-          'No transactions yet',
-          'Experiments will create records here in later phases.',
-        );
+        return _history(false);
       case 2:
         return _emptyState(
           Icons.storefront_outlined,
@@ -96,7 +95,7 @@ class _HomePageState extends State<HomePage> {
           'Manual merchant verification begins in Phase 4.',
         );
       case 3:
-        return _logs();
+        return _history(true);
       case 4:
         return _settings();
       default:
@@ -145,7 +144,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Each lab is independent. No real payment integration is included.',
+            'Start with UPI Intent in simulation mode. Real payments require a separate confirmation.',
           ),
           const SizedBox(height: 16),
           ...experiments.map(
@@ -159,8 +158,28 @@ class _HomePageState extends State<HomePage> {
                   subtitle: Text(
                     'Phase ${experiment.phase} · ${experiment.summary}',
                   ),
-                  trailing: const Chip(label: Text('Coming soon')),
-                  onTap: () => _showExperiment(experiment),
+                  trailing: experiment.availability ==
+                          ExperimentAvailability.available
+                      ? const Icon(Icons.arrow_forward)
+                      : const Chip(label: Text('Coming soon')),
+                  onTap: () {
+                    if (experiment.id == 'upi-intent') {
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (_) => UpiPage(onEvent: (event) {
+                                    if (!mounted) return;
+                                    setState(() {
+                                      _events.insert(0, event);
+                                      if (_events.length > 50) {
+                                        _events.removeLast();
+                                      }
+                                    });
+                                  })));
+                    } else {
+                      _showExperiment(experiment);
+                    }
+                  },
                 ),
               ),
             ),
@@ -168,16 +187,25 @@ class _HomePageState extends State<HomePage> {
         ],
       );
 
-  Widget _logs() => ListView(
+  Widget _history(bool logs) => ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
-          _SafetyBanner(),
-          SizedBox(height: 16),
-          Text('Developer logs', style: TextStyle(fontSize: 24)),
-          SizedBox(height: 8),
-          Text(
-            'Structured, redacted logging will be added with the first interactive experiment. No payment data has been recorded.',
-          ),
+        children: [
+          const _SafetyBanner(),
+          const SizedBox(height: 12),
+          const Text(
+              'This session only · up to 50 events. No payment is independently verified.'),
+          if (_events.isEmpty)
+            const ListTile(
+                title: Text('No activity yet'),
+                subtitle: Text('Run a UPI Intent simulation to start.')),
+          for (final event in _events)
+            Card(
+                child: ListTile(
+              title: Text(
+                  '${event.simulated ? 'Simulation' : 'Real mode'} · ${event.outcome.label}'),
+              subtitle: Text(
+                  '${event.time.toLocal().toString().split('.').first} · UPI Intent\n${logs ? event.stages.join(' → ') : 'Unverified'}'),
+            )),
         ],
       );
 

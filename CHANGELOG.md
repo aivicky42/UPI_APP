@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0+5 — UPI Intent
+
+- Added a simulation-first UPI playground, exact INR validation, encoded URI preview, clipboard copy and selectable response scenarios.
+- Added Android handler discovery, explicit real-payment review, local duplicate-reference blocking and unverified response inspection.
+- Added session-only transaction summaries, redacted event timelines and payment safety tests. Existing Android updates and local storage remain available.
+
 ## 0.1.3+4 — Phase 0 update test
 
 - Publish the higher build for a user-approved in-app upgrade with release notes and a saved-text continuity check.

@@ -22,7 +22,7 @@ const experiments = <Experiment>[
     title: 'UPI Intent',
     phase: 1,
     summary: 'Construct and inspect a UPI deep link before opening an app.',
-    availability: ExperimentAvailability.comingSoon,
+    availability: ExperimentAvailability.available,
   ),
   Experiment(
     id: 'static-qr',
