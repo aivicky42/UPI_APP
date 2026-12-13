@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../experiments/experiment.dart';
 import '../updates/release_update_service.dart';
+import 'storage_test.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -13,6 +15,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   final _updateService = ReleaseUpdateService();
+  final _package = PackageInfo.fromPlatform();
   UpdateCheckResult? _updateResult;
 
   static const _sections = <_Section>[
@@ -103,9 +106,39 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Widget _version() => FutureBuilder<PackageInfo>(
+        future: _package,
+        builder: (context, snapshot) {
+          final info = snapshot.data;
+          if (info == null) {
+            return Text(
+                snapshot.hasError ? 'Version unavailable' : 'Loading version…');
+          }
+          return Text('Version ${info.version} (build ${info.buildNumber})');
+        },
+      );
+
   Widget _experiments() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Card(
+            color: const Color(0xff004d43),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              textColor: Colors.white,
+              iconColor: Colors.white,
+              leading: const Icon(Icons.save_outlined),
+              title: const Text('Local storage test',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: _version(),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => const StorageTest(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           const _SafetyBanner(),
           const SizedBox(height: 20),
           Text(
@@ -114,7 +147,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Each lab is independent. No real payment integration is included in version 0.1.0.',
+            'Each lab is independent. No real payment integration is included.',
           ),
           const SizedBox(height: 16),
           ...experiments.map(
@@ -179,7 +212,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           const Text('UPI Payment Lab', style: TextStyle(fontSize: 24)),
           const SizedBox(height: 8),
-          const Text('Version 0.1.0 (build 1)'),
+          _version(),
           const SizedBox(height: 16),
           const Text(
             'Updates are checked only against a configured public release feed. APK downloads, SHA-256 verification, and the Android installer are deliberately separate adapters so private tokens never enter the app.',
