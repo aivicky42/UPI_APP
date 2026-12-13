@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1+2 — Phase 0 upgrade test
+
+- Added a dark green Local storage test card on Experiments. The card and About & Updates display the installed Android version and build.
+- Added Save and Load for a single non-sensitive test value of up to 100 characters using shared_preferences. The test uses the same package and signing identity as build 1.
+- Added a phone-sized widget test covering empty storage, blank input, saving, retrieval after widget recreation, and the version display.
+- Distributed as a validation artifact only. No payment features or Telegram delivery.
+
 ## 0.1.0 — 2026-12-13
 
 - Created Phase 0 Flutter Android foundation using application ID `com.vignesh.upipaymentlab`.

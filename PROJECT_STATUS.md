@@ -7,7 +7,7 @@ Phase 0 — Foundation and CI/CD.
 ## Completed functionality
 
 - Flutter application shell, responsive navigation, experiment registry, placeholders, and safety messaging.
-- Version 0.1.0+1 with permanent Android ID `com.vignesh.upipaymentlab`.
+- Upgrade test version 0.1.1+2 with permanent Android ID `com.vignesh.upipaymentlab`.
 - GitHub Actions CI and signed Android release workflow.
 - In-app update boundary (not network-enabled in Phase 0).
 
@@ -23,9 +23,15 @@ The release workflow pins the SHA-256 fingerprint of the owner's configured publ
 
 ## Test results
 
-- Local Flutter analysis and one widget test passed. Both workflows parsed and release scripts passed Bash syntax checks and nine release-input scenarios.
+- Local Flutter analysis and two widget tests passed. Storage tests use an in-memory preference store. Both workflows parsed and release scripts passed Bash syntax checks and nine release-input scenarios.
 - GitHub CI passed on Flutter 3.44.6. Java 17 resolved the Gradle failure with the runner's Java 25 default.
-- Installation and upgrade tests remain pending. The update service has no network or installer implementation.
+- The owner installed and explored 0.1.0+1 on Android. The in-place upgrade and restart persistence checks are pending.
+
+## Upgrade artifact
+
+[CI](https://github.com/aivicky42/UPI_APP/actions/runs/49046017022) and [signed validation](https://github.com/aivicky42/UPI_APP/actions/runs/49046021532) passed for `3e341a8` after a Maven Central rate-limit retry. The APK manifest confirms `com.vignesh.upipaymentlab`, 0.1.1, build 2. The signer matches the pinned certificate and build 1. Publication and Telegram were skipped.
+
+The [30-day artifact](https://github.com/aivicky42/UPI_APP/actions/runs/49046021532/artifacts/16647458275) expires 12 January 2027. The local file is `releases/v0.1.1/app-release.apk` (49,623,647 bytes). Both archive and APK checksums passed. APK SHA-256 is `504ba9f0ad782725fabf72bd8281398348b2235f11aed4a43e461e3a3c38f7b3`.
 
 ## Latest release
 
@@ -35,4 +41,4 @@ The extracted APK matches both the bundled checksum and the published GitHub ass
 
 ## Phase gate
 
-Install the signed APK on an Android test device, then test a separately approved higher build over it without uninstalling. Record the results before requesting explicit approval for Phase 1.
+Follow the [phone test](docs/RELEASE_PROCESS.md) without uninstalling build 1. The dark green Local storage test card first appears in build 2. Check Save and Load across a force-stop and leave the sample in place for a later upgrade. Phase 1 remains on hold.

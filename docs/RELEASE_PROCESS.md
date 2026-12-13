@@ -20,8 +20,14 @@ Keep all secrets out of source control and rotate Telegram credentials if expose
 5. The job checks the APK manifest and certificate, compares prior release metadata, and creates a new release with the APK, SHA-256 file and metadata. It has no asset replacement step. Download the APK and checksum together and run `sha256sum -c app-release.apk.sha256`.
 6. Telegram is off by default and never used on tag pushes. Only select **Also send the published release to Telegram** for an explicitly approved manual publication. If selected, check both Telegram status lines. An accepted link provides a fallback if the document upload fails. If both fail, the job fails after publication. Share the existing release link after correcting configuration. Do not republish.
 
-## Phase 0 device acceptance
+## Phase 0 device acceptance for 0.1.1+2
 
-Install the verified APK on a test device. Open it and check navigation and the safety message. Record the device model, Android version and installed version using `adb shell dumpsys package com.vignesh.upipaymentlab`. Keep the app installed.
+The owner installed and explored 0.1.0+1. Keep that installation and its app data. For this test, use the signed Actions artifact from a validation-only run with tag input `v0.1.1`, build `2` and Telegram unchecked. Extract the ZIP if downloading from Actions.
 
-For a separately approved test build with a higher version code and the same application ID and signer, run `adb install -r path/to/newer.apk`. Confirm success, the increased version code, unchanged first install time and preservation of any existing app data. Record both results in PROJECT_STATUS.md before requesting Phase 1 approval.
+1. On the same phone and Android profile, check About & Updates shows 0.1.0 (build 1). Record phone model and Android version.
+2. Open the new APK and choose **Update**. Stop if Android asks for an uninstall, treats this as a separate install, or reports a conflict. Record the exact error without clearing storage. With ADB, the alternative is `adb install -r releases/v0.1.1/app-release.apk`. Before and after the update, `adb shell dumpsys package com.vignesh.upipaymentlab` should show the same firstInstallTime and versionCode increasing from 1 to 2.
+3. Confirm one app remains. Check the dark green Local storage test card on Experiments and About & Updates both show Version 0.1.1 (build 2). Check navigation, safety messaging and experiment placeholders.
+4. Open Local storage test, enter `Lab 02` and tap Save. Wait for confirmation. Close the dialog and force-stop the app in Android Settings. Reopen it, open the card and tap Load. Confirm the exact text returns.
+5. Leave the saved value in place. Build 1 had no test field, so this checks persistence after restart. A later approved higher build can verify the same text survives an upgrade by loading before saving anything.
+
+Record the device, update result, displayed version and loaded value result in PROJECT_STATUS.md. Keep Phase 1 on hold until the owner confirms the device checks and explicitly authorizes further work.
