@@ -19,22 +19,30 @@ class UpiIntentBridge(private val activity: Activity) : MethodChannel.MethodCall
         return manager.queryIntentActivities(Intent(Intent.ACTION_VIEW, uri), PackageManager.MATCH_DEFAULT_ONLY)
             .filter { it.activityInfo.exported && it.activityInfo.enabled }
             .distinctBy { it.activityInfo.packageName }
-            .map { mapOf("package" to it.activityInfo.packageName,
-                "label" to it.loadLabel(manager).toString().take(64)) }
+            .map {
+                val id = it.activityInfo.packageName
+                val name = it.activityInfo.applicationInfo?.let { info ->
+                    manager.getApplicationLabel(info).toString().lineSequence().first().trim().take(64)
+                }
+                mapOf("package" to id, "label" to (name?.takeIf(String::isNotBlank) ?: id))
+            }
             .sortedBy { it["label"] }
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (pending != null) return result.error("busy", "Already waiting for a result", null)
         try {
-            if (call.method == "apps") return result.success(apps(Uri.parse("upi://pay")))
-            if (call.method != "launch") return result.notImplemented()
+            if (call.method != "launch" && call.method != "apps") return result.notImplemented()
             val uri = Uri.parse(call.argument<String>("uri") ?: "")
+            if (uri.scheme != "upi" || uri.authority != "pay" || !uri.path.isNullOrEmpty() ||
+                uri.getQueryParameter("cu") != "INR" || uri.getQueryParameter("pa").isNullOrBlank() ||
+                uri.getQueryParameter("am")?.toBigDecimalOrNull()?.signum() != 1) {
+                return result.error("invalid", "Invalid request", null)
+            }
+            if (call.method == "apps") return result.success(apps(uri))
             val target = call.argument<String>("package")
             val reference = uri.getQueryParameter("tr").orEmpty()
-            if (call.argument<Boolean>("confirmed") != true || uri.scheme != "upi" ||
-                uri.authority != "pay" || uri.path.orEmpty().isNotEmpty() ||
-                uri.getQueryParameter("cu") != "INR" || reference.isBlank() ||
+            if (call.argument<Boolean>("confirmed") != true || reference.isBlank() ||
                 target.isNullOrBlank() || apps(uri).none { it["package"] == target }) {
                 return result.error("unavailable", "Unavailable payment app", null)
             }

@@ -69,10 +69,12 @@ void main() {
     }
   });
   const channel = MethodChannel('upi_lab/intent');
+  late Map<String, dynamic> reply;
   late List<MethodCall> calls;
   late List<SessionEvent> events;
   late List<Map<String, String>> apps;
   setUp(() {
+    reply = {'code': -1, 'raw': 'Status=SUCCESS&txnId=ABC'};
     events = [];
     calls = [];
     apps = [
@@ -82,7 +84,7 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       if (call.method == 'apps') return apps;
-      return {'code': -1, 'raw': 'Status=SUCCESS&txnId=ABC'};
+      return reply;
     });
   });
   tearDown(() => TestDefaultBinaryMessengerBinding
@@ -106,7 +108,7 @@ void main() {
     } else {
       await tap(t, 'Use sample data');
     }
-    await tap(t, 'Review request');
+    await tap(t, live ? 'Make payment' : 'Review request');
   }
 
   testWidgets('simulates without querying or launching real apps', (t) async {
@@ -117,25 +119,42 @@ void main() {
     expect(events.single.simulated, isTrue);
     expect(calls, isEmpty);
   });
-  testWidgets('real mode needs handler selection and fresh approval',
+  testWidgets(
+      'Make payment lists apps, then one tap opens the selected package with the reviewed amount',
       (t) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    apps.add({'label': 'Second UPI app', 'package': 'second.app'});
     await start(t, live: true);
     expect(calls.single.method, 'apps');
-    await tap(t, 'Test handler');
-    await tap(t, 'Review real payment');
-    await tap(t, 'Cancel');
-    expect(calls, hasLength(1));
-    expect(events.single.outcome, Outcome.cancelled);
-    await tap(t, 'Review real payment');
-    await tap(t, 'Open payment app');
+    expect(calls.single.arguments['uri'], request.uri);
+    expect(find.text('Choose a UPI app'), findsOneWidget);
+    expect(find.text('₹12.30'), findsOneWidget);
+    expect(find.text('Test handler'), findsOneWidget);
+    await tap(t, 'Second UPI app');
     expect(calls.map((c) => c.method), ['apps', 'launch']);
-    expect(calls.last.arguments['package'], 'test.app');
+    expect(calls.last.arguments['package'], 'second.app');
     expect(calls.last.arguments['confirmed'], true);
     expect(calls.last.arguments['uri'], request.uri);
     expect(find.text('Client result · Success'), findsOneWidget);
     expect(find.text('Unverified'), findsOneWidget);
-    await tap(t, 'Raw response');
     expect(find.text('Status=SUCCESS&txnId=ABC'), findsOneWidget);
+    expect(find.text('Make payment'), findsNothing);
+  });
+  testWidgets(
+      'cancelling the chooser never hands off and a missing response stays unverified',
+      (t) async {
+    reply = {'code': 0, 'raw': ''};
+    await start(t, live: true);
+    await tap(t, 'Cancel');
+    expect(calls, hasLength(1));
+    expect(events.single.outcome, Outcome.cancelled);
+    await tap(t, 'Make payment');
+    await tap(t, 'Test handler');
+    expect(calls.map((c) => c.method), ['apps', 'apps', 'launch']);
+    expect(find.text('No raw response'), findsOneWidget);
+    expect(find.text('Unverified'), findsOneWidget);
   });
   testWidgets('missing handler never launches', (t) async {
     apps = [];

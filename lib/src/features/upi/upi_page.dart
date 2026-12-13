@@ -29,8 +29,7 @@ class _UpiPageState extends State<UpiPage> {
   bool live = false, busy = false;
   Outcome scenario = Outcome.success;
   List<String> timeline = [];
-  String? package;
-  List<Map<String, String>> apps = [];
+  String? selectedApp;
 
   @override
   void initState() {
@@ -51,8 +50,7 @@ class _UpiPageState extends State<UpiPage> {
     request = null;
     report = null;
     timeline = [];
-    apps = [];
-    package = null;
+    selectedApp = null;
   }
 
   void _mode(bool real) {
@@ -87,6 +85,7 @@ class _UpiPageState extends State<UpiPage> {
   }
 
   void _buildRequest() {
+    if (busy || request != null) return;
     if (!form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     setState(() {
@@ -125,79 +124,119 @@ class _UpiPageState extends State<UpiPage> {
   }
 
   Future<void> _findApps() async {
+    final pay = request;
+    if (!live || busy || pay == null) return;
     setState(() {
       busy = true;
-      apps = [];
-      package = null;
+      selectedApp = null;
       report = null;
     });
+    List<Map<String, String>> items;
     try {
-      final found = await channel.invokeListMethod<dynamic>('apps');
-      if (!mounted) return;
-      final items = (found ?? [])
+      final found =
+          await channel.invokeListMethod<dynamic>('apps', {'uri': pay.uri});
+      items = (found ?? [])
           .map((item) => Map<String, String>.from(item as Map))
+          .where((a) => a['package']?.isNotEmpty == true)
           .toList();
-      if (items.isNotEmpty) {
-        setState(() {
-          apps = items;
-          busy = false;
-          timeline = ['Request prepared', 'Compatible handlers found'];
-        });
-        return;
-      }
     } on Exception {
-      // Discovery failures must never trigger an implicit launch.
+      items = [];
     }
-    _record(
-        const IntentReport(Outcome.unavailable,
-            warning:
-                'No compatible app detected. Install or enable a trusted UPI app, then refresh.'),
-        ['App discovery failed']);
-  }
-
-  Future<void> _launch() async {
-    if (!live || busy || package == null || request == null) return;
-    final app = apps.singleWhere((a) => a['package'] == package);
-    final pay = request!;
-    final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-              scrollable: true,
-              title: const Text('Review real payment'),
-              content: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('₹${pay.amount}',
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    Text('${pay.name}\n${pay.vpa}\nRef ${pay.reference}'),
-                    if (pay.note.isNotEmpty) Text(pay.note),
-                    const Divider(),
-                    Text('${app['label']}\n${app['package']}'),
-                    const SizedBox(height: 12),
-                    const Text(
-                        'Real money can move. Use only a trusted app. Confirm the receiver and amount there. If you already tried this payment, check your bank first.'),
-                  ]),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('Cancel')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('Open payment app')),
-              ],
-            ));
     if (!mounted) return;
-    if (confirmed != true) {
+    if (items.isEmpty) {
+      _record(
+          const IntentReport(Outcome.unavailable,
+              warning:
+                  'No compatible UPI app found. Install or enable a trusted app, then try again.'),
+          ['App discovery failed']);
+      return;
+    }
+    setState(() => busy = false);
+    var picked = false;
+    final app = await showModalBottomSheet<Map<String, String>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+          top: false,
+          child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(sheet).height * 0.78),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(
+                    child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        children: [
+                      Text('Choose a UPI app',
+                          style: Theme.of(sheet).textTheme.titleLarge),
+                      const SizedBox(height: 12),
+                      Card(
+                          color: const Color(0xffd5f5e7),
+                          child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('₹${pay.amount}',
+                                        style: Theme.of(sheet)
+                                            .textTheme
+                                            .headlineMedium),
+                                    Text(pay.name,
+                                        style: Theme.of(sheet)
+                                            .textTheme
+                                            .titleMedium),
+                                    Text(pay.vpa),
+                                    if (pay.note.isNotEmpty) Text(pay.note),
+                                    Text('Ref ${pay.reference}'),
+                                  ]))),
+                      const SizedBox(height: 12),
+                      const Text(
+                          'Tap a trusted app to open this real payment request. Verify the receiver and amount in that app before approving.'),
+                      const SizedBox(height: 8),
+                      for (final item in items)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const CircleAvatar(
+                              child:
+                                  Icon(Icons.account_balance_wallet_outlined)),
+                          title: Text(item['label'] ?? item['package']!,
+                              maxLines: 2, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(item['package']!),
+                          trailing: const Icon(Icons.open_in_new),
+                          onTap: () {
+                            if (picked ||
+                                ModalRoute.of(sheet)?.isCurrent != true) {
+                              return;
+                            }
+                            picked = true;
+                            Navigator.pop(sheet, item);
+                          },
+                        ),
+                    ])),
+                TextButton(
+                    onPressed: () {
+                      if (!picked && ModalRoute.of(sheet)?.isCurrent == true) {
+                        picked = true;
+                        Navigator.pop(sheet);
+                      }
+                    },
+                    child: const Text('Cancel')),
+              ]))),
+    );
+    if (!mounted) return;
+    if (app == null) {
       _record(
           const IntentReport(Outcome.cancelled,
-              warning: 'Cancelled before opening an app.'),
-          ['Review cancelled']);
+              warning: 'No payment app was opened.'),
+          ['App selection cancelled']);
       return;
     }
     setState(() {
       busy = true;
-      timeline = ['Request prepared', 'Launch confirmed'];
+      selectedApp = app['label'] ?? app['package'];
+      timeline = ['Request prepared', 'App selected'];
       report = null;
     });
     try {
@@ -231,7 +270,7 @@ class _UpiPageState extends State<UpiPage> {
   Widget build(BuildContext context) {
     final pay = request;
     return PopScope(
-        canPop: !busy || package != null,
+        canPop: !busy || selectedApp != null,
         child: Scaffold(
           appBar: AppBar(title: const Text('UPI Intent')),
           body: SafeArea(
@@ -269,7 +308,7 @@ class _UpiPageState extends State<UpiPage> {
                                       children: [
                                         Text(
                                             live
-                                                ? 'Real payment test'
+                                                ? 'Real payment'
                                                 : 'Simulation · no money moves',
                                             style: Theme.of(context)
                                                 .textTheme
@@ -334,7 +373,8 @@ class _UpiPageState extends State<UpiPage> {
               )),
         const SizedBox(height: 8),
         FilledButton(
-            onPressed: _buildRequest, child: const Text('Review request')),
+            onPressed: _buildRequest,
+            child: Text(live ? 'Make payment' : 'Review request')),
       ]));
 
   List<Widget> _inspect(PaymentRequest pay) {
@@ -375,30 +415,12 @@ class _UpiPageState extends State<UpiPage> {
               icon: const Icon(Icons.copy),
               label: const Text('Copy URI'))),
       if (live) ...[
-        Text('Choose a trusted app',
-            style: Theme.of(context).textTheme.titleMedium),
-        const Text(
-            'Any app can register a link handler. Verify the package before proceeding.'),
-        for (final app in apps)
-          Card(
-            child: ListTile(
-              enabled: !busy,
-              selected: package == app['package'],
-              leading: Icon(package == app['package']
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_off),
-              title: Text(app['label']!),
-              subtitle: Text(app['package']!),
-              onTap:
-                  busy ? null : () => setState(() => package = app['package']),
-            ),
-          ),
-        TextButton(
-            onPressed: busy ? null : _findApps,
-            child: const Text('Refresh apps')),
-        FilledButton(
-            onPressed: busy || package == null ? null : _launch,
-            child: const Text('Review real payment')),
+        if (busy)
+          Text(selectedApp == null
+              ? 'Finding UPI apps…'
+              : 'Waiting for $selectedApp to return…'),
+        if (!busy && selectedApp == null)
+          FilledButton(onPressed: _findApps, child: const Text('Make payment')),
       ] else ...[
         Wrap(spacing: 6, children: [
           for (final outcome in [
@@ -433,6 +455,8 @@ class _UpiPageState extends State<UpiPage> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (live && selectedApp != null)
+                        Text('$selectedApp · ₹${pay.amount} to ${pay.vpa}'),
                       Text('Response inspector',
                           style: Theme.of(context).textTheme.titleMedium),
                       Text(
@@ -456,6 +480,7 @@ class _UpiPageState extends State<UpiPage> {
                         const Text('No raw response')
                       else
                         ExpansionTile(
+                            initiallyExpanded: live,
                             tilePadding: EdgeInsets.zero,
                             title: const Text('Raw response'),
                             children: [SelectableText(value.raw)]),

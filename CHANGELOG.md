@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1+6 — Direct UPI app selection
+
+- Make payment opens a chooser with the amount, receiver and installed app names. Tapping a listed app confirms handoff and launches the selected package directly.
+- Expand the returned response in real mode. Keep unknown, cancelled and unverified results distinct.
+- Test exact amount forwarding, selecting the second app, dismissing the chooser and empty results.
+
 ## 0.2.0+5 — UPI Intent
 
 - Added a simulation-first UPI playground, exact INR validation, encoded URI preview, clipboard copy and selectable response scenarios.

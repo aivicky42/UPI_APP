@@ -19,11 +19,11 @@ UPI Payment Lab prepares a request. It does not authenticate a payee. The sender
 
 Fields are percent-encoded separately. Validation checks structure and precision locally. It cannot prove that the VPA exists or that a bank will accept the request. No merchant code, signature or provider credentials are invented.
 
-Real payment mode clears sample fields. Review the URI, inspect the app name and Android package, then select a trusted app and review the amount, reference and receiver. **Open payment app** is the explicit handoff. Real money can move. Cancel at review to test safely. Do not put PINs, bank passwords or secrets into this lab. No payment API key is needed to construct a link. Real use requires a provisioned UPI app and eligible account. Some receivers require merchant onboarding and some handlers reject unsigned requests. The lab does not bypass those restrictions.
+Real payment mode clears sample fields. Enter the receiver VPA, name and INR amount. Tap **Make payment** to list compatible installed apps. Review the receiver, amount and selected app’s package. Tapping an app name confirms the handoff and immediately opens that app with the prepared URI. Real money can move. Cancel the picker to test discovery safely. Do not put PINs, bank passwords or secrets into this lab. No payment API key is needed to construct a link. Real use requires a provisioned UPI app and eligible account. Some receivers require merchant onboarding and some handlers reject unsigned requests. The lab does not bypass those restrictions.
 
 ## Reading the result
 
-Android may return a result code, a response extra, a data URI, separate fields or no usable data. The inspector displays the returned response text where available. Separate extras are reconstructed as query text. It shows normalized fields such as status, txnId, txnRef, responseCode and approvalRefNo when supplied. A missing response with Android cancellation is labeled cancelled. SUBMITTED maps to pending. Conflicting signals, mismatched returned details or malformed results can produce unknown. A client-reported success remains **unverified**. A cancellation does not establish whether a debit occurred.
+Android may return a result code, a response extra, a data URI, separate fields or no usable data. On return, the inspector expands the response text where available. The receiving app controls whether it accepts the amount, returns to the lab and provides a payload. Separate extras are reconstructed as query text. It shows normalized fields such as status, txnId, txnRef, responseCode and approvalRefNo when supplied. A missing response with Android cancellation is labeled cancelled. SUBMITTED maps to pending. Conflicting signals, mismatched returned details or malformed results can produce unknown. A client-reported success remains **unverified**. A cancellation does not establish whether a debit occurred.
 
 The lab stores a SHA-256 digest of each reserved real reference in Android private preferences before attempting dispatch. Reuse on this installation is blocked, including after a lost response. A failed launch can consume a reference. This protection cannot prevent another device, a copied URI, cleared data or a new reference from duplicating a payment. Check the bank or provider before retrying. App termination can lose a callback. No automatic retries occur.
 
@@ -37,7 +37,7 @@ The lab has no settlement query, merchant backend or confirmed pricing arrangeme
 
 1. Update over build 4. Confirm build 5 and load your saved sample before editing it.
 2. In simulation, inspect the generated link and exercise success, failure, pending, cancellation and unavailable app. Confirm unverified labels and redacted session entries.
-3. For an optional discovery test, enter a receiver you control in real mode. Inspect installed handlers, select one, then cancel the review. No launch should occur.
+3. For an optional discovery test, enter a receiver you control in real mode. Tap Make payment, inspect the app names, then cancel without selecting one. No launch should occur.
 4. Device-specific app returns require a separate owner-controlled test. Never initiate a real transfer solely to satisfy a software test. Record the Android version, handler package and outcome without private payloads.
 
 ## References
