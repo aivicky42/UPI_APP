@@ -29,7 +29,9 @@ The release workflow pins the SHA-256 fingerprint of the owner's configured publ
 
 ## Latest release
 
-Signed validation passed for v0.1.0 (Android build 1) in [Actions](https://github.com/aivicky42/UPI_APP/actions/runs/49043375134). Release distribution uses GitHub and downloadable Actions artifacts. Telegram is off by default.
+[v0.1.0](https://github.com/aivicky42/UPI_APP/releases/tag/v0.1.0) published from `0e54344` with Android build 1. [CI](https://github.com/aivicky42/UPI_APP/actions/runs/49043963126) and the [signed release](https://github.com/aivicky42/UPI_APP/actions/runs/49043963093) passed. The workflow verified the Android package, version and signer, uploaded the artifact and skipped Telegram.
+
+The extracted APK matches both the bundled checksum and the published GitHub asset. SHA-256 is `da351a3a6b1ceadb175994c29fee0aab6419883c0c99522abcb10efec568975f`.
 
 ## Phase gate
 
