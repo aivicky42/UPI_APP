@@ -6,6 +6,14 @@ Phase 1 — UPI Intent implemented and released. Phase 2 remains out of scope.
 
 ## Latest release
 
+[v0.2.1 build 6](https://github.com/aivicky42/UPI_APP/releases/tag/v0.2.1) from `2dcbaf1` passed [CI](https://github.com/aivicky42/UPI_APP/actions/runs/49053154310) and the [signed release workflow](https://github.com/aivicky42/UPI_APP/actions/runs/49053154547). Telegram was skipped.
+
+Real payment → Make payment lists compatible installed apps by name and package. Tapping a row confirms handoff and opens the selected package with the reviewed amount. Returned response text expands automatically when provided. The result remains unverified.
+
+The live updater offered build 6 to build 5 and no repeat update to build 6. Local `releases/v0.2.1/app-release.apk` matches GitHub SHA-256 `3a0a5ec72ed564366fdc261d3026938cd0305fa671d6881db4d7a737ba3ad8cb`.
+
+## Previous release
+
 [v0.2.0 build 5](https://github.com/aivicky42/UPI_APP/releases/tag/v0.2.0) from `050590b`. [CI](https://github.com/aivicky42/UPI_APP/actions/runs/49051607216) and [signed release](https://github.com/aivicky42/UPI_APP/actions/runs/49051607464) passed with the original certificate and application ID. GitHub retained the [artifact](https://github.com/aivicky42/UPI_APP/actions/runs/49051607464/artifacts/16648834571) for 30 days. Telegram was skipped.
 
 The live update client offered build 5 to build 4, downloaded and verified `releases/v0.2.0/app-release.apk`, then correctly returned no update for build 5. The published APK is 51,855,675 bytes. SHA-256 is `a23a47be0c49d3d80193dad5dae8488eeda5f1fe37e30cd0282339d5b27299b8`.
@@ -13,7 +21,7 @@ The live update client offered build 5 to build 4, downloaded and verified `rele
 ## Completed functionality
 
 - Flutter application shell, responsive navigation, experiment registry, placeholders, and safety messaging.
-- Published version 0.2.0+5 with permanent Android ID `com.vignesh.upipaymentlab`.
+- Published version 0.2.1+6 with permanent Android ID `com.vignesh.upipaymentlab`.
 - GitHub Actions CI and signed Android release workflow.
 - About & Updates checks the public GitHub feed, displays notes, verifies downloads and opens Android’s installer after approval.
 
@@ -31,7 +39,7 @@ The release workflow pins the SHA-256 fingerprint of the owner's configured publ
 
 ## Test results
 
-- Local Flutter analysis and 12 tests passed. Storage tests use an in-memory preference store. Both workflows parsed and release scripts passed Bash syntax checks and nine release-input scenarios.
+- Local Flutter analysis and 13 tests passed. Storage tests use an in-memory preference store. Both workflows parsed and release scripts passed Bash syntax checks and nine release-input scenarios.
 - GitHub CI passed on Flutter 3.44.6. Java 17 resolved the Gradle failure with the runner's Java 25 default.
 - The owner installed and explored 0.1.0+1 on Android. The owner also confirmed that the in-place upgrade succeeded and preserved saved text.
 
@@ -56,4 +64,4 @@ The extracted APK matches both the bundled checksum and the published GitHub ass
 
 ## Next phone check
 
-Use About & Updates on build 4 to install build 5. Load the saved sample, then exercise UPI Intent simulations. Android app selection and provider-specific callbacks were tested with a mocked channel only. No real payment was initiated. Keep Phase 2 on hold until explicitly approved.
+Update to build 6 through About & Updates. Verify the amount and receiver on the picker and cancel without selecting an app to test discovery safely. App selection and callbacks were exercised using a mocked channel. Device-specific handoff, amount handling and return behavior need physical testing. No real payment was initiated.
