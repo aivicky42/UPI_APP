@@ -2,15 +2,13 @@
 
 ## Local development
 
-1. Install stable Flutter with Android SDK tooling and accept Android licenses.
+1. Install Flutter 3.44.6 and JDK 17 with Android SDK tooling and accept Android licenses.
 2. Run `flutter pub get`, `flutter analyze`, and `flutter test` at repository root.
 3. Connect a device or start an emulator, then run `flutter run`.
 
 ## Signing identity (one-time, owner-controlled)
 
-Create and securely back up a long-lived upload/release keystore. Do not rotate it after public distribution without a migration plan; Android updates require the same signing identity.
-
-Create `android/key.properties` from `android/key.properties.example`, referencing `android/app/upload-keystore.jks`. Both are ignored by Git. Verify the first signed APK installs, then verify an APK with a higher version code upgrades it without uninstalling.
+The owner has backed up the permanent signing keystore and configured the four GitHub secrets. Use Actions for signed builds. Local analysis and widget tests require no signing files. Preserve the signing identity for all updates and follow [release validation](RELEASE_PROCESS.md).
 
 ## GitHub configuration
 

@@ -11,6 +11,10 @@ on:
         description: 'Positive Android version code matching pubspec.yaml'
         required: true
         type: string
+      send_telegram:
+        description: 'Also send the published release to Telegram'
+        type: boolean
+        default: false
       validate_only:
         description: 'Verify signed build without publishing'
         type: boolean
@@ -159,6 +163,17 @@ jobs:
           asset_dir='build/app/outputs/flutter-apk'
           (cd "$asset_dir" && sha256sum app-release.apk > app-release.apk.sha256)
           jq -n --arg tag "$TAG" --arg versionName "$VERSION_NAME" --argjson versionCode "$BUILD_NUMBER" --arg certificateSha256 "$CERTIFICATE_SHA256" '{tag: $tag, versionName: $versionName, versionCode: $versionCode, certificateSha256: $certificateSha256}' > "$asset_dir/release-metadata.json"
+      - name: Upload verified APK and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: UPI-Payment-Lab-${{ steps.release.outputs.tag }}-build-${{ steps.release.outputs.build_number }}-attempt-${{ github.run_attempt }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-release.apk.sha256
+            build/app/outputs/flutter-apk/release-metadata.json
       - name: Publish new GitHub release
         if: ${{ !inputs.validate_only }}
         env:
@@ -171,7 +186,7 @@ jobs:
           cd build/app/outputs/flutter-apk
           gh release create "$TAG" app-release.apk app-release.apk.sha256 release-metadata.json --verify-tag --generate-notes
       - name: Deliver Telegram link and APK
-        if: ${{ !inputs.validate_only }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.send_telegram && !inputs.validate_only }}
         env:
           TAG: ${{ steps.release.outputs.tag }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

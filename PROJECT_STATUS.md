@@ -8,36 +8,29 @@ Phase 0 — Foundation and CI/CD.
 
 - Flutter application shell, responsive navigation, experiment registry, placeholders, and safety messaging.
 - Version 0.1.0+1 with permanent Android ID `com.vignesh.upipaymentlab`.
-- GitHub Actions CI and signed Android release workflow templates.
-- In-app update boundary (not network-enabled until a public release source is selected).
+- GitHub Actions CI and signed Android release workflow.
+- In-app update boundary (not network-enabled in Phase 0).
 
 ## Pending functionality
 
 All payment experiments and backend work, beginning with Phase 1 only on instruction.
 
-## Known issues
+## Repository and signing
 
-- APK installation, signing, Telegram delivery, and GitHub release have not been exercised.
-- Update fetching/downloading/install adapters are intentionally not implemented.
-- The workspace's `.git` directory is not writable, so local Git initialization could not be completed.
-- Source has not been pushed to the remote `UPI_app` repository: this directory is not a usable Git checkout and has no configured remote.
+Source is on [aivicky42/UPI_APP](https://github.com/aivicky42/UPI_APP), branch `main`. The owner controls the permanent keystore and all four repository secrets listed in [the release process](docs/RELEASE_PROCESS.md). No additional secret is required.
 
-## Required credentials
-
-Android upload keystore and its credentials; GitHub Actions secrets listed in `docs/RELEASE_PROCESS.md`; Telegram bot token and chat ID if notifications are desired.
-
-## External blockers
-
-Owner must create/protect the signing key and configure GitHub Secrets. A public release source is required before in-app update checks can be enabled.
+The release workflow pins the SHA-256 fingerprint of the owner's configured public certificate, checks the signed APK against it and rejects changes from previous release metadata.
 
 ## Test results
 
-`flutter analyze` passed. `flutter test` passed (1 widget test). Debug APK build was not run because Android/Gradle component download approval was declined. Release workflow validation has been strengthened but cannot be end-to-end tested without owner-managed signing secrets and the remote repository.
+- Local Flutter analysis and one widget test passed. Both workflows parsed and release scripts passed Bash syntax checks and nine release-input scenarios.
+- GitHub CI passed on Flutter 3.44.6. Java 17 resolved the Gradle failure with the runner's Java 25 default.
+- Installation and upgrade tests remain pending. The update service has no network or installer implementation.
 
 ## Latest release
 
-None.
+Signed validation passed for v0.1.0 (Android build 1) in [Actions](https://github.com/aivicky42/UPI_APP/actions/runs/49043375134). Release distribution uses GitHub and downloadable Actions artifacts. Telegram is off by default.
 
-## Recommended next task
+## Phase gate
 
-Complete the manual setup, run CI, install a signed 0.1.0 APK, then authorize Phase 1 UPI Intent work.
+Install the signed APK on an Android test device, then test a separately approved higher build over it without uninstalling. Record the results before requesting explicit approval for Phase 1.
