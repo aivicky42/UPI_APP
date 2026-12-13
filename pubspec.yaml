@@ -1,15 +1,17 @@
 name: upi_payment_lab
 description: An educational lab for understanding UPI payment implementations.
 publish_to: none
-version: 0.1.1+2
+version: 0.1.2+3
 
 environment:
   sdk: ^3.6.0
   flutter: 3.44.6
 
 dependencies:
+  crypto: ^3.0.8
   flutter:
     sdk: flutter
+  http: ^1.7.0
   package_info_plus: ^10.2.2
   shared_preferences: ^2.5.6
 

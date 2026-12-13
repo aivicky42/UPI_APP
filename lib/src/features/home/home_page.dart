@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../experiments/experiment.dart';
-import '../updates/release_update_service.dart';
+import '../updates/update_panel.dart';
 import 'storage_test.dart';
 
 class HomePage extends StatefulWidget {
@@ -14,9 +14,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
-  final _updateService = ReleaseUpdateService();
   final _package = PackageInfo.fromPlatform();
-  UpdateCheckResult? _updateResult;
 
   static const _sections = <_Section>[
     _Section('Experiments', Icons.science_outlined),
@@ -200,7 +198,7 @@ class _HomePageState extends State<HomePage> {
             child: ListTile(
               title: Text('Release source'),
               subtitle: Text(
-                'Configure a public GitHub Releases endpoint before enabling checks',
+                'GitHub Releases · aivicky42/UPI_APP',
               ),
             ),
           ),
@@ -214,26 +212,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 8),
           _version(),
           const SizedBox(height: 16),
-          const Text(
-            'Updates are checked only against a configured public release feed. APK downloads, SHA-256 verification, and the Android installer are deliberately separate adapters so private tokens never enter the app.',
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () async =>
-                setState(() => _updateResult = _updateService.check()),
-            icon: const Icon(Icons.system_update_outlined),
-            label: const Text('Check for updates'),
-          ),
-          if (_updateResult != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(_updateResult!.message),
-                ),
-              ),
-            ),
+          const UpdatePanel(),
         ],
       );
 
