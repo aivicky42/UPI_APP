@@ -183,8 +183,13 @@ jobs:
           set -euo pipefail
           git fetch --tags origin
           [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" == "$GITHUB_SHA" ]]
+          notes="$GITHUB_WORKSPACE/docs/releases/$TAG.md"
+          args=(--generate-notes)
+          if [[ -s "$notes" ]]; then
+            args=(--notes-file "$notes")
+          fi
           cd build/app/outputs/flutter-apk
-          gh release create "$TAG" app-release.apk app-release.apk.sha256 release-metadata.json --verify-tag --generate-notes
+          gh release create "$TAG" app-release.apk app-release.apk.sha256 release-metadata.json --verify-tag "${args[@]}"
       - name: Deliver Telegram link and APK
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.send_telegram && !inputs.validate_only }}
         env:

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3+4 — Phase 0 update test
+
+- Publish the higher build for a user-approved in-app upgrade with release notes and a saved-text continuity check.
+
+## 0.1.2+3 — Updater installation
+
+- Added GitHub version checks, release notes, download progress, SHA-256 verification, package and signer checks, and Android installation with user approval.
+- Added coverage for version comparison, corrupted downloads, release metadata and download confirmation.
+
 ## 0.1.1+2 — Phase 0 upgrade test
 
 - Added a dark green Local storage test card on Experiments. The card and About & Updates display the installed Android version and build.

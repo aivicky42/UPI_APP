@@ -31,3 +31,13 @@ The owner installed and explored 0.1.0+1. Keep that installation and its app dat
 5. Leave the saved value in place. Build 1 had no test field, so this checks persistence after restart. A later approved higher build can verify the same text survives an upgrade by loading before saving anything.
 
 Record the device, update result, displayed version and loaded value result in PROJECT_STATUS.md. Keep Phase 1 on hold until the owner confirms the device checks and explicitly authorizes further work.
+
+## In-app update acceptance
+
+1. Keep the existing installation. If build 2 is installed, save sample text in Local storage test. Install the signed 0.1.2 build 3 Actions APK over the existing app using Android's Update prompt. Older builds lack the working updater.
+2. Confirm Version 0.1.2 (build 3). Load the existing text before saving anything. If there is no sample yet, save one now.
+3. Open About & Updates → Check for updates. Confirm the release notes and Version 0.1.3 (build 4). Choose Download APK, then Install. If Android requests permission, choose Open settings, allow installation from UPI Payment Lab, return and tap Install again.
+4. Approve Update in the Android installer. Reopen the app, confirm build 4 and load the same text. A fresh check should show no newer published build. You can turn off the installation permission afterward.
+5. If installation is blocked, record the exact error and installed version. Keep the app installed and its storage intact. Record the device result before further phases.
+
+Publish a normal stable GitHub release for app visibility. For custom notes, add `docs/releases/vMAJOR.MINOR.PATCH.md` before tagging. Keep notes concise for the phone screen. A validation-only run does not change the feed.
