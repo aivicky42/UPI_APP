@@ -2,8 +2,8 @@
 
 An Android learning application for understanding UPI payment flows, verification, and merchant integration trade-offs. It is not a production payment app.
 
-Phase 0 establishes a Flutter application shell, responsive navigation, experiment registry, CI, signed-release workflow, Telegram release notifications, and user-approved updates through About & Updates. No payment method, banking credential, or real-money flow exists in this release.
+Phase 1 adds [UPI Intent](docs/experiments/UPI_INTENT.md). Open Experiments → UPI Intent → Use sample data to simulate a request. Real payment mode is optional, requires explicit approval and can move money. This lab cannot confirm settlement.
 
-For the Phase 0 phone test, install 0.1.2 build 3 first and use About & Updates to install 0.1.3 build 4. See [in-app update acceptance](docs/RELEASE_PROCESS.md#in-app-update-acceptance).
+On version 0.1.2 or later, open About & Updates → Check for updates. Install the signed update over your current installation and keep your local data.
 
 See [setup](docs/SETUP.md), the [roadmap](ROADMAP.md), and [project status](PROJECT_STATUS.md).
